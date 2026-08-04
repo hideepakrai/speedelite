@@ -1,7 +1,8 @@
-import { AUTH_SECRET } from "./auth-config";
+import { AUTH_SECRET, OPERATOR_ROLES, type OperatorRole } from "./auth-config";
 
 type SessionPayload = {
   email: string;
+  role: OperatorRole;
   exp: number;
 };
 
@@ -45,6 +46,10 @@ export async function verifySessionTokenEdge(token?: string | null) {
   if (!isValid) return null;
 
   const payload = JSON.parse(atob(body)) as SessionPayload;
-  if (!payload?.exp || payload.exp < Math.floor(Date.now() / 1000)) return null;
+  if (
+    !payload?.exp ||
+    payload.exp < Math.floor(Date.now() / 1000) ||
+    !OPERATOR_ROLES.includes(payload.role)
+  ) return null;
   return payload;
 }

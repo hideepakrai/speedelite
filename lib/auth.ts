@@ -1,10 +1,11 @@
 import crypto from "crypto";
-import { ADMIN_EMAIL, ADMIN_PASSWORD, AUTH_SECRET, SESSION_COOKIE } from "./auth-config";
-export { ADMIN_EMAIL, ADMIN_PASSWORD, AUTH_SECRET, SESSION_COOKIE };
+import { ADMIN_EMAIL, ADMIN_PASSWORD, AUTH_SECRET, OPERATOR_ROLES, SESSION_COOKIE, type OperatorRole } from "./auth-config";
+export { ADMIN_EMAIL, ADMIN_PASSWORD, AUTH_SECRET, OPERATOR_ROLES, SESSION_COOKIE };
 export const SESSION_MAX_AGE = 60 * 60 * 8;
 
 type SessionPayload = {
   email: string;
+  role: OperatorRole;
   exp: number;
 };
 
@@ -14,9 +15,13 @@ const toBase64Url = (value: Buffer) =>
 const fromBase64Url = (value: string) =>
   Buffer.from(value.replace(/-/g, "+").replace(/_/g, "/"), "base64");
 
-export function createSessionToken(email: string) {
+export function createSessionToken(email: string, role: OperatorRole = "admin") {
+  if (!OPERATOR_ROLES.includes(role)) {
+    throw new Error("Unsupported operator role");
+  }
   const payload: SessionPayload = {
     email,
+    role,
     exp: Math.floor(Date.now() / 1000) + SESSION_MAX_AGE,
   };
   const body = toBase64Url(Buffer.from(JSON.stringify(payload)));
@@ -34,6 +39,10 @@ export function verifySessionToken(token?: string | null) {
   if (expectedBuf.length !== actualBuf.length) return null;
   if (!crypto.timingSafeEqual(expectedBuf, actualBuf)) return null;
   const payload = JSON.parse(Buffer.from(body, "base64").toString("utf-8")) as SessionPayload;
-  if (!payload?.exp || payload.exp < Math.floor(Date.now() / 1000)) return null;
+  if (
+    !payload?.exp ||
+    payload.exp < Math.floor(Date.now() / 1000) ||
+    !OPERATOR_ROLES.includes(payload.role)
+  ) return null;
   return payload;
 }

@@ -8,7 +8,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid credentials" }, { status: 401 });
   }
 
-  const token = createSessionToken(email);
+  const token = createSessionToken(email, "admin");
   const response = NextResponse.json({ success: true });
   response.cookies.set(SESSION_COOKIE, token, {
     httpOnly: true,
