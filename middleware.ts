@@ -15,16 +15,18 @@ export async function middleware(request: NextRequest) {
 
   // 2. Handle admin auth
   // After intlMiddleware, the pathname might be prefixed with locale
-  const isAdminPath = pathname.match(/^\/(en|hr)\/admin/);
-  const isLoginPath = pathname.match(/^\/(en|hr)\/admin\/login/);
+  const adminMatch = pathname.match(/^\/(?:(en|hr)\/)?admin(?:\/|$)/);
+  const isAdminPath = Boolean(adminMatch);
+  const isLoginPath = /^\/(?:(en|hr)\/)?admin\/login(?:\/|$)/.test(pathname);
 
   if (isAdminPath && !isLoginPath) {
     const token = request.cookies.get(SESSION_COOKIE)?.value;
     const session = await verifySessionTokenEdge(token);
 
     if (!session) {
-      const locale = pathname.split('/')[1] || 'en';
-      const loginUrl = new URL(`/${locale}/admin/login`, request.url);
+      const locale = adminMatch?.[1] || routing.defaultLocale;
+      const localePrefix = locale === routing.defaultLocale ? '' : `/${locale}`;
+      const loginUrl = new URL(`${localePrefix}/admin/login`, request.url);
       return NextResponse.redirect(loginUrl);
     }
   }

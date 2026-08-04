@@ -6,7 +6,10 @@ export const routing = defineRouting({
   locales: ['en', 'hr'],
 
   // Used when no locale matches
-  defaultLocale: 'en'
+  defaultLocale: 'en',
+
+  // The primary locale is canonical at `/`; secondary locales keep a prefix.
+  localePrefix: 'as-needed'
 });
 
 // Lightweight wrappers around Next.js' navigation APIs
